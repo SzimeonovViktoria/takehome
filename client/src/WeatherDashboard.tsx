@@ -1,14 +1,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { WeatherPanel } from "./components/WeatherPanel";
-import {
-  mockRegions,
-  mockRegionWeather,
-} from "./data/mockWeatherData";
+import { mockRegions } from "./data/mockWeatherData";
 import type { City, Region, UnitSystem, WeatherDay } from "./types/weather";
 import {
   getCities,
   getCityWeather,
+  getRegionWeather,
 } from "./services/weatherApi";
 import { filterByDateRange } from "./utils/dateUtils";
 import { getStatistics } from "./utils/weatherCalculations";
@@ -25,6 +23,8 @@ export function WeatherDashboard() {
   const [cityWeatherError, setCityWeatherError] = useState<string | null>(null);
 
   const [selectedRegion, setSelectedRegion] = useState<Region>(mockRegions[0]);
+  const [regionWeatherLoading, setRegionWeatherLoading] = useState(false);
+  const [regionWeatherError, setRegionWeatherError] = useState<string | null>(null);
 
   const [cityStartDate, setCityStartDate] = useState("2023-01-01");
   const [cityEndDate, setCityEndDate] = useState("2023-01-10");
@@ -32,7 +32,7 @@ export function WeatherDashboard() {
   const [regionEndDate, setRegionEndDate] = useState("2023-01-10");
 
   const [cityData, setCityData] = useState<WeatherDay[]>([]);
-  const [regionData, setRegionData] = useState<WeatherDay[]>(mockRegionWeather);
+  const [regionData, setRegionData] = useState<WeatherDay[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,25 +123,43 @@ export function WeatherDashboard() {
       setCityWeatherError(
         error instanceof Error
           ? error.message
-          : "Nem sikerült betölteni az időjárási adatokat.",
+          : "Nem sikerült betölteni a városi időjárási adatokat.",
       );
     } finally {
       setCityWeatherLoading(false);
     }
   }
 
-  function applyRegionFilters() {
+  async function applyRegionFilters() {
     if (regionStartDate > regionEndDate) {
+      setRegionWeatherError(
+        "A kezdődátum nem lehet későbbi a végdátumnál.",
+      );
       return;
     }
 
-    setRegionData(
-      filterByDateRange(
-        mockRegionWeather,
+    try {
+      setRegionWeatherLoading(true);
+      setRegionWeatherError(null);
+
+      const result = await getRegionWeather(
+        selectedRegion,
         regionStartDate,
         regionEndDate,
-      ),
-    );
+      );
+
+      setRegionData(result);
+    } catch (error) {
+      setRegionData([]);
+
+      setRegionWeatherError(
+        error instanceof Error
+          ? error.message
+          : "Nem sikerült betölteni a régiós időjárási adatokat.",
+      );
+    } finally {
+      setRegionWeatherLoading(false);
+    }
   }
 
   const selectedCityName =
@@ -295,6 +313,18 @@ export function WeatherDashboard() {
                 <span>Kiválasztott régió</span>
                 <strong>{selectedRegion}</strong>
               </div>
+
+              {regionWeatherLoading && (
+                <p className="weather-empty">
+                  Régiós adatok betöltése...
+                </p>
+              )}
+
+              {regionWeatherError && (
+                <p role="alert" className="weather-empty">
+                  {regionWeatherError}
+                </p>
+              )}
             </div>
           </WeatherPanel>
         </div>

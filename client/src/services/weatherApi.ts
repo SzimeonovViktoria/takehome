@@ -1,5 +1,5 @@
 
-import type { City, WeatherDay } from "../types/weather";
+import type { City, Region, WeatherDay } from "../types/weather";
 
 const API_BASE_URL = "http://localhost:8080";
 
@@ -29,6 +29,18 @@ async function apiRequest<T>(url: string): Promise<T> {
 }
 
 /**
+ * A backendről érkező időjárási adatok normalizálása.
+ */
+function normalizeWeatherRows(rows: WeatherDay[]): WeatherDay[] {
+  return rows.map((row) => ({
+    date: row.date,
+    minTemperature: Number(row.minTemperature),
+    maxTemperature: Number(row.maxTemperature),
+    precipitation: Number(row.precipitation),
+  }));
+}
+
+/**
  * Lekéri az összes elérhető várost.
  */
 export async function getCities(): Promise<City[]> {
@@ -53,10 +65,26 @@ export async function getCityWeather(
     `${API_BASE_URL}/weather/city?${params.toString()}`,
   );
 
-  return rows.map((row) => ({
-    date: row.date,
-    minTemperature: Number(row.minTemperature),
-    maxTemperature: Number(row.maxTemperature),
-    precipitation: Number(row.precipitation),
-  }));
+  return normalizeWeatherRows(rows);
+}
+
+/**
+ * Lekéri egy régió átlagolt időjárási adatait a megadott időszakra.
+ */
+export async function getRegionWeather(
+  region: Region,
+  startDate: string,
+  endDate: string,
+): Promise<WeatherDay[]> {
+  const params = new URLSearchParams({
+    region,
+    startDate,
+    endDate,
+  });
+
+  const rows = await apiRequest<WeatherDay[]>(
+    `${API_BASE_URL}/weather/region?${params.toString()}`,
+  );
+
+  return normalizeWeatherRows(rows);
 }
