@@ -1,3 +1,4 @@
+
 import type { UnitSystem, WeatherDay } from "../types/weather";
 import {
   convertTemperature,
@@ -26,10 +27,14 @@ export function WeatherChart({ data, unit }: WeatherChartProps) {
   const range = max - min || 1;
 
   const getX = (index: number) =>
-    padding + (index / Math.max(data.length - 1, 1)) * (width - padding * 2);
+    padding +
+    (index / Math.max(data.length - 1, 1)) *
+      (width - padding * 2);
 
   const getY = (value: number) =>
-    height - padding - ((value - min) / range) * (height - padding * 2);
+    height -
+    padding -
+    ((value - min) / range) * (height - padding * 2);
 
   const minPoints = data
     .map(
@@ -46,45 +51,56 @@ export function WeatherChart({ data, unit }: WeatherChartProps) {
     .join(" ");
 
   return (
-    <div className="chart-container">
-      <div className="chart-heading">
-        <h3>Hőmérséklet alakulása</h3>
-        <span>{getTemperatureUnit(unit)}</span>
-      </div>
+    <div className="weather-section">
+      <h3>Hőmérséklet alakulása</h3>
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="weather-chart">
-        {[0, 1, 2, 3].map((line) => {
-          const y = padding + (line / 3) * (height - padding * 2);
+      <div className="weather-chart-wrap">
+        <div className="weather-chart-legend">
+          <span>
+            <i className="legend-dot legend-max" />
+            Maximum
+          </span>
 
-          return (
-            <line
-              key={line}
-              x1={padding}
-              x2={width - padding}
-              y1={y}
-              y2={y}
-              className="chart-grid-line"
+          <span>
+            <i className="legend-dot legend-min" />
+            Minimum
+          </span>
+        </div>
+
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="weather-chart"
+          role="img"
+          aria-label={`Napi minimum és maximum hőmérsékletek ${getTemperatureUnit(unit)} mértékegységben`}
+        >
+          {[0, 1, 2, 3].map((line) => {
+            const y = padding + (line / 3) * (height - padding * 2);
+
+            return (
+              <line
+                key={line}
+                x1={padding}
+                x2={width - padding}
+                y1={y}
+                y2={y}
+                className="chart-grid-line"
+              />
+            );
+          })}
+
+          <polyline points={maxPoints} className="chart-line chart-max" />
+          <polyline points={minPoints} className="chart-line chart-min" />
+
+          {data.map((item, index) => (
+            <circle
+              key={item.date}
+              cx={getX(index)}
+              cy={getY(convertTemperature(item.maxTemperature, unit))}
+              r="4"
+              className="chart-point"
             />
-          );
-        })}
-
-        <polyline points={maxPoints} className="chart-line chart-max" />
-        <polyline points={minPoints} className="chart-line chart-min" />
-
-        {data.map((item, index) => (
-          <circle
-            key={item.date}
-            cx={getX(index)}
-            cy={getY(convertTemperature(item.maxTemperature, unit))}
-            r="3"
-            className="chart-point"
-          />
-        ))}
-      </svg>
-
-      <div className="chart-legend">
-        <span className="legend-max">Maximum</span>
-        <span className="legend-min">Minimum</span>
+          ))}
+        </svg>
       </div>
     </div>
   );

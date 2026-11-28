@@ -1,5 +1,11 @@
+
 import type { ReactNode } from "react";
-import type { UnitSystem, WeatherDay, WeatherStatistics } from "../types/weather";
+import type {
+  UnitSystem,
+  WeatherDay,
+  WeatherStatistics,
+} from "../types/weather";
+
 import { DateFilters } from "./DateFilters";
 import { StatisticsCards } from "./StatisticsCards";
 import { WeatherChart } from "./WeatherChart";
@@ -34,7 +40,7 @@ export function WeatherPanel({
 }: WeatherPanelProps) {
   return (
     <section className="weather-panel">
-      <div className="panel-heading">
+      <div className="weather-panel-header">
         <div>
           <h2>{title}</h2>
           <p>{subtitle}</p>
@@ -42,23 +48,30 @@ export function WeatherPanel({
         {children}
       </div>
 
-      <DateFilters
-        startDate={startDate}
-        endDate={endDate}
-        onStartDateChange={onStartDateChange}
-        onEndDateChange={onEndDateChange}
-        onApply={onApply}
-      />
+      <div className="weather-panel-body">
+        <DateFilters
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={onStartDateChange}
+          onEndDateChange={onEndDateChange}
+          onApply={onApply}
+        />
 
-      {data.length === 0 ? (
-        <p className="empty-state">Nincs megjeleníthető adat erre az időszakra.</p>
-      ) : (
-        <>
-          <StatisticsCards statistics={statistics} unit={unit} />
-          <WeatherChart data={data} unit={unit} />
-          <WeatherTable data={data} unit={unit} />
-        </>
-      )}
+        {data.length === 0 ? (
+          <p className="weather-empty">
+            Nincs megjeleníthető adat erre az időszakra.
+          </p>
+        ) : (
+          <>
+            <StatisticsCards
+              statistics={statistics}
+              unit={unit}
+            />
+            <WeatherChart data={data} unit={unit} />
+            <WeatherTable data={data} unit={unit} />
+          </>
+        )}
+      </div>
     </section>
   );
 }

@@ -1,3 +1,17 @@
+
+export type Region =
+  | "Dunántúl"
+  | "Közép-Magyarország"
+  | "Észak és Alföld";
+
+export type UnitSystem = "metric" | "imperial";
+
+export interface City {
+  id: number;
+  name: string;
+  region: Region;
+}
+
 export interface WeatherDay {
   date: string;
   minTemperature: number;

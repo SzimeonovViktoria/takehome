@@ -182,6 +182,7 @@ button, select {
   gap: 12px;
   padding: 22px 23px;
   border-bottom: 1px solid #e9eef1;
+  flex-direction: column;
 }
 
 .weather-panel-header h2 {
@@ -223,6 +224,7 @@ button, select {
   display: flex;
   flex-direction: column;
   gap: 17px;
+  width: 100%;
 }
 
 .weather-field {
@@ -538,4 +540,62 @@ button, select {
   .weather-date-grid {
     gap: 8px;
   }
+}
+
+
+/* Dátumszűrő és lekérdezés gomb */
+.weather-apply-button {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 9px;
+  background: #344f63;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.weather-apply-button:hover {
+  background: #253e51;
+  transform: translateY(-1px);
+}
+
+/* Grafikon vonalai */
+.chart-grid-line {
+  stroke: #edf0f2;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-max {
+  stroke: #e69a5b;
+}
+
+.chart-min {
+  stroke: #6497bd;
+}
+
+.chart-point {
+  fill: #e69a5b;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+/* Grafikon és táblázat szakaszok */
+.weather-chart-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.weather-table-heading h3 {
+  margin-bottom: 15px;
 }
