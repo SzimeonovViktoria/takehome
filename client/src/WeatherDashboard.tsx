@@ -1,14 +1,24 @@
-import { useMemo, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { WeatherPanel } from "./components/WeatherPanel";
-import { mockCities, mockCityWeather, mockRegions, mockRegionWeather } from "./data/mockWeatherData";
-import type { Region, UnitSystem, WeatherDay } from "./types/weather";
+import {
+  mockCityWeather,
+  mockRegions,
+  mockRegionWeather,
+} from "./data/mockWeatherData";
+import type { City, Region, UnitSystem, WeatherDay } from "./types/weather";
+import { getCities } from "./services/weatherApi";
 import { filterByDateRange } from "./utils/dateUtils";
 import { getStatistics } from "./utils/weatherCalculations";
 
 export function WeatherDashboard() {
   const [unit, setUnit] = useState<UnitSystem>("metric");
 
-  const [selectedCity, setSelectedCity] = useState(mockCities[0].id);
+  const [cities, setCities] = useState<City[]>([]);
+  const [selectedCity, setSelectedCity] = useState<number>(0);
+  const [cityLoading, setCityLoading] = useState(true);
+  const [cityError, setCityError] = useState<string | null>(null);
+
   const [selectedRegion, setSelectedRegion] = useState<Region>(mockRegions[0]);
 
   const [cityStartDate, setCityStartDate] = useState("2023-01-01");
@@ -18,6 +28,43 @@ export function WeatherDashboard() {
 
   const [cityData, setCityData] = useState<WeatherDay[]>(mockCityWeather);
   const [regionData, setRegionData] = useState<WeatherDay[]>(mockRegionWeather);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadCities() {
+      try {
+        setCityLoading(true);
+        setCityError(null);
+
+        const result = await getCities();
+
+        if (cancelled) return;
+
+        setCities(result);
+
+        if (result.length > 0) {
+          setSelectedCity(result[0].id);
+        }
+      } catch (error) {
+        if (cancelled) return;
+
+        setCityError(
+          error instanceof Error
+            ? error.message
+            : "Nem sikerült betölteni a városokat.",
+        );
+      } finally {
+        if (!cancelled) setCityLoading(false);
+      }
+    }
+
+    loadCities();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredCityData = useMemo(
     () => filterByDateRange(cityData, cityStartDate, cityEndDate),
@@ -39,10 +86,6 @@ export function WeatherDashboard() {
     [filteredRegionData],
   );
 
-  const selectedCityName =
-    mockCities.find((city) => city.id === selectedCity)?.name ?? "";
-
-  // A valódi API bekötésekor ezek a függvények fetch hívásokat végeznek.
   function applyCityFilters() {
     setCityData(
       filterByDateRange(mockCityWeather, cityStartDate, cityEndDate),
@@ -55,78 +98,153 @@ export function WeatherDashboard() {
     );
   }
 
+  const selectedCityName =
+    cities.find((city) => city.id === selectedCity)?.name ?? "";
+
   return (
-    <main className="dashboard">
-      <header className="dashboard-header">
-        <div>
-          <span className="eyebrow">METEOROLÓGIAI ADATOK</span>
+    <main className="weather-page">
+      <header className="weather-hero">
+        <div className="weather-hero-overlay" />
+
+        <div className="weather-hero-content">
+          <p className="weather-eyebrow">METEOROLÓGIAI ADATOK</p>
           <h1>Weather Dashboard</h1>
-          <p>Időjárási adatok és statisztikák áttekintése</p>
+          <p>
+            Időjárási adatok, hőmérsékleti értékek és statisztikák
+            áttekintése egyetlen felületen.
+          </p>
         </div>
 
-        <div className="unit-switch">
-          <button
-            className={unit === "metric" ? "active" : ""}
-            onClick={() => setUnit("metric")}
-          >
-            °C / mm
-          </button>
-          <button
-            className={unit === "imperial" ? "active" : ""}
-            onClick={() => setUnit("imperial")}
-          >
-            °F / in
-          </button>
-        </div>
+        <span className="weather-hero-caption">
+          Magyarország időjárása
+        </span>
       </header>
 
-      <WeatherPanel
-        title="Városi időjárás"
-        subtitle="Egy kiválasztott város napi adatai"
-        startDate={cityStartDate}
-        endDate={cityEndDate}
-        unit={unit}
-        data={filteredCityData}
-        statistics={cityStatistics}
-        onStartDateChange={setCityStartDate}
-        onEndDateChange={setCityEndDate}
-        onApply={applyCityFilters}
-      >
-        <select
-          value={selectedCity}
-          onChange={(event) => setSelectedCity(Number(event.target.value))}
-        >
-          {mockCities.map((city) => (
-            <option key={city.id} value={city.id}>
-              {city.name}
-            </option>
-          ))}
-        </select>
-      </WeatherPanel>
+      <div className="weather-container">
+        <div className="weather-toolbar">
+          <div>
+            <h2>Időjárási áttekintés</h2>
+            <p>Válassz mértékegységet az adatok megjelenítéséhez.</p>
+          </div>
 
-      <WeatherPanel
-        title="Régiós időjárás"
-        subtitle="A régió városainak átlagolt napi adatai"
-        startDate={regionStartDate}
-        endDate={regionEndDate}
-        unit={unit}
-        data={filteredRegionData}
-        statistics={regionStatistics}
-        onStartDateChange={setRegionStartDate}
-        onEndDateChange={setRegionEndDate}
-        onApply={applyRegionFilters}
-      >
-        <select
-          value={selectedRegion}
-          onChange={(event) => setSelectedRegion(event.target.value as Region)}
-        >
-          {mockRegions.map((region) => (
-            <option key={region} value={region}>
-              {region}
-            </option>
-          ))}
-        </select>
-      </WeatherPanel>
+          <div className="unit-switch">
+            <button
+              className={unit === "metric" ? "active" : ""}
+              onClick={() => setUnit("metric")}
+            >
+              °C / mm
+            </button>
+
+            <button
+              className={unit === "imperial" ? "active" : ""}
+              onClick={() => setUnit("imperial")}
+            >
+              °F / in
+            </button>
+          </div>
+        </div>
+
+        <div className="weather-panels">
+          <WeatherPanel
+            title="Városi időjárás"
+            subtitle="Egy kiválasztott város napi adatai"
+            startDate={cityStartDate}
+            endDate={cityEndDate}
+            unit={unit}
+            data={filteredCityData}
+            statistics={cityStatistics}
+            onStartDateChange={setCityStartDate}
+            onEndDateChange={setCityEndDate}
+            onApply={applyCityFilters}
+          >
+            <div className="weather-controls">
+              <label className="weather-field">
+                <span>VÁROS KIVÁLASZTÁSA</span>
+
+                <select
+                  value={selectedCity}
+                  onChange={(event) =>
+                    setSelectedCity(Number(event.target.value))
+                  }
+                  disabled={
+                    cityLoading ||
+                    cityError !== null ||
+                    cities.length === 0
+                  }
+                >
+                  {cityLoading && (
+                    <option value={0}>Városok betöltése...</option>
+                  )}
+
+                  {!cityLoading && cities.length === 0 && (
+                    <option value={0}>Nincs elérhető város</option>
+                  )}
+
+                  {cities.map((city) => (
+                    <option key={city.id} value={city.id}>
+                      {city.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {cityError && (
+                <p role="alert" className="weather-empty">
+                  {cityError}
+                </p>
+              )}
+
+              {!cityLoading && !cityError && selectedCityName && (
+                <div className="weather-selected-info city-info">
+                  <span>Kiválasztott város</span>
+                  <strong>{selectedCityName}</strong>
+                </div>
+              )}
+            </div>
+          </WeatherPanel>
+
+          <WeatherPanel
+            title="Régiós időjárás"
+            subtitle="A régió városainak átlagolt napi adatai"
+            startDate={regionStartDate}
+            endDate={regionEndDate}
+            unit={unit}
+            data={filteredRegionData}
+            statistics={regionStatistics}
+            onStartDateChange={setRegionStartDate}
+            onEndDateChange={setRegionEndDate}
+            onApply={applyRegionFilters}
+          >
+            <div className="weather-controls">
+              <label className="weather-field">
+                <span>RÉGIÓ KIVÁLASZTÁSA</span>
+
+                <select
+                  value={selectedRegion}
+                  onChange={(event) =>
+                    setSelectedRegion(event.target.value as Region)
+                  }
+                >
+                  {mockRegions.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="weather-selected-info region-info">
+                <span>Kiválasztott régió</span>
+                <strong>{selectedRegion}</strong>
+              </div>
+            </div>
+          </WeatherPanel>
+        </div>
+
+        <footer className="weather-footer">
+          Weather Dashboard · Meteorológiai adatok és statisztikák
+        </footer>
+      </div>
     </main>
   );
 }
