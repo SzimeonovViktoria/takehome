@@ -1,18 +1,62 @@
-import type { City } from "../types/weather";
+
+import type { City, WeatherDay } from "../types/weather";
 
 const API_BASE_URL = "http://localhost:8080";
 
 /**
- * Lekéri az elérhető városokat a backend API-ból.
+ * Közös HTTP kéréskezelés.
  */
-export async function getCities(): Promise<City[]> {
-  const response = await fetch(`${API_BASE_URL}/cities`);
+async function apiRequest<T>(url: string): Promise<T> {
+  const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(
-      `A városlista lekérése sikertelen (${response.status})`,
-    );
+    let message = `A kérés sikertelen (${response.status})`;
+
+    try {
+      const errorData = await response.json();
+
+      if (typeof errorData.error === "string") {
+        message = errorData.error;
+      }
+    } catch {
+      // Ha nem JSON a hibaüzenet, marad az alapértelmezett üzenet.
+    }
+
+    throw new Error(message);
   }
 
-  return response.json() as Promise<City[]>;
+  return response.json() as Promise<T>;
+}
+
+/**
+ * Lekéri az összes elérhető várost.
+ */
+export async function getCities(): Promise<City[]> {
+  return apiRequest<City[]>(`${API_BASE_URL}/cities`);
+}
+
+/**
+ * Lekéri egy város időjárási adatait a megadott időszakra.
+ */
+export async function getCityWeather(
+  cityId: number,
+  startDate: string,
+  endDate: string,
+): Promise<WeatherDay[]> {
+  const params = new URLSearchParams({
+    cityId: String(cityId),
+    startDate,
+    endDate,
+  });
+
+  const rows = await apiRequest<WeatherDay[]>(
+    `${API_BASE_URL}/weather/city?${params.toString()}`,
+  );
+
+  return rows.map((row) => ({
+    date: row.date,
+    minTemperature: Number(row.minTemperature),
+    maxTemperature: Number(row.maxTemperature),
+    precipitation: Number(row.precipitation),
+  }));
 }

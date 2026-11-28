@@ -2,12 +2,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { WeatherPanel } from "./components/WeatherPanel";
 import {
-  mockCityWeather,
   mockRegions,
   mockRegionWeather,
 } from "./data/mockWeatherData";
 import type { City, Region, UnitSystem, WeatherDay } from "./types/weather";
-import { getCities } from "./services/weatherApi";
+import {
+  getCities,
+  getCityWeather,
+} from "./services/weatherApi";
 import { filterByDateRange } from "./utils/dateUtils";
 import { getStatistics } from "./utils/weatherCalculations";
 
@@ -19,6 +21,9 @@ export function WeatherDashboard() {
   const [cityLoading, setCityLoading] = useState(true);
   const [cityError, setCityError] = useState<string | null>(null);
 
+  const [cityWeatherLoading, setCityWeatherLoading] = useState(false);
+  const [cityWeatherError, setCityWeatherError] = useState<string | null>(null);
+
   const [selectedRegion, setSelectedRegion] = useState<Region>(mockRegions[0]);
 
   const [cityStartDate, setCityStartDate] = useState("2023-01-01");
@@ -26,7 +31,7 @@ export function WeatherDashboard() {
   const [regionStartDate, setRegionStartDate] = useState("2023-01-01");
   const [regionEndDate, setRegionEndDate] = useState("2023-01-10");
 
-  const [cityData, setCityData] = useState<WeatherDay[]>(mockCityWeather);
+  const [cityData, setCityData] = useState<WeatherDay[]>([]);
   const [regionData, setRegionData] = useState<WeatherDay[]>(mockRegionWeather);
 
   useEffect(() => {
@@ -44,7 +49,7 @@ export function WeatherDashboard() {
         setCities(result);
 
         if (result.length > 0) {
-          setSelectedCity(result[0].id);
+          setSelectedCity(Number(result[0].id));
         }
       } catch (error) {
         if (cancelled) return;
@@ -55,7 +60,9 @@ export function WeatherDashboard() {
             : "Nem sikerült betölteni a városokat.",
         );
       } finally {
-        if (!cancelled) setCityLoading(false);
+        if (!cancelled) {
+          setCityLoading(false);
+        }
       }
     }
 
@@ -86,20 +93,59 @@ export function WeatherDashboard() {
     [filteredRegionData],
   );
 
-  function applyCityFilters() {
-    setCityData(
-      filterByDateRange(mockCityWeather, cityStartDate, cityEndDate),
-    );
+  async function applyCityFilters() {
+    if (!selectedCity) {
+      setCityWeatherError("Válassz ki egy várost!");
+      return;
+    }
+
+    if (cityStartDate > cityEndDate) {
+      setCityWeatherError(
+        "A kezdődátum nem lehet későbbi a végdátumnál.",
+      );
+      return;
+    }
+
+    try {
+      setCityWeatherLoading(true);
+      setCityWeatherError(null);
+
+      const result = await getCityWeather(
+        selectedCity,
+        cityStartDate,
+        cityEndDate,
+      );
+
+      setCityData(result);
+    } catch (error) {
+      setCityData([]);
+
+      setCityWeatherError(
+        error instanceof Error
+          ? error.message
+          : "Nem sikerült betölteni az időjárási adatokat.",
+      );
+    } finally {
+      setCityWeatherLoading(false);
+    }
   }
 
   function applyRegionFilters() {
+    if (regionStartDate > regionEndDate) {
+      return;
+    }
+
     setRegionData(
-      filterByDateRange(mockRegionWeather, regionStartDate, regionEndDate),
+      filterByDateRange(
+        mockRegionWeather,
+        regionStartDate,
+        regionEndDate,
+      ),
     );
   }
 
   const selectedCityName =
-    cities.find((city) => city.id === selectedCity)?.name ?? "";
+    cities.find((city) => Number(city.id) === selectedCity)?.name ?? "";
 
   return (
     <main className="weather-page">
@@ -199,6 +245,18 @@ export function WeatherDashboard() {
                   <span>Kiválasztott város</span>
                   <strong>{selectedCityName}</strong>
                 </div>
+              )}
+
+              {cityWeatherLoading && (
+                <p className="weather-empty">
+                  Időjárási adatok betöltése...
+                </p>
+              )}
+
+              {cityWeatherError && (
+                <p role="alert" className="weather-empty">
+                  {cityWeatherError}
+                </p>
               )}
             </div>
           </WeatherPanel>
