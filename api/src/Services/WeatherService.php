@@ -15,6 +15,8 @@ class WeatherService
 
     /**
      * Visszaadja az elérhető városokat.
+     *
+     * @return list<array<string, bool|float|int|string|null>>
      */
     public function getCities(): array
     {

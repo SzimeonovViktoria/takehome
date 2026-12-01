@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace ADS\TakeHome\Tests\Repositories;
@@ -26,8 +27,7 @@ class WeatherRepositoryTest extends TestCase
             ->method("queryAssoc")
             ->with(
                 $this->callback(
-                    fn (string $sql): bool =>
-                        str_contains($sql, "SELECT id, name, region")
+                    fn (string $sql): bool => str_contains($sql, "SELECT id, name, region")
                         && str_contains($sql, "FROM cities")
                         && str_contains($sql, "ORDER BY name"),
                 ),

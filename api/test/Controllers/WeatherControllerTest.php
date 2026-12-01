@@ -6,14 +6,19 @@ namespace ADS\TakeHome\Tests\Controllers;
 
 use ADS\TakeHome\Controllers\WeatherController;
 use ADS\TakeHome\Framework\HttpRequest;
+use ADS\TakeHome\Framework\HttpResponseInterface;
 use ADS\TakeHome\Framework\JsonHttpResponse;
 use ADS\TakeHome\Framework\MySQL;
 use ADS\TakeHome\Services\WeatherService;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class WeatherControllerTest extends TestCase
 {
+    /** @var MySQL&MockObject */
     private MySQL $db;
+
+    /** @var WeatherService&MockObject */
     private WeatherService $weatherService;
     private WeatherController $controller;
 
@@ -48,7 +53,7 @@ class WeatherControllerTest extends TestCase
         $this->assertSame(200, $response->getStatus());
         $this->assertSame(
             $cities,
-            json_decode($response->getBody(), true),
+            $this->decodeResponse($response),
         );
     }
 
@@ -68,8 +73,7 @@ class WeatherControllerTest extends TestCase
             ->method("queryAssoc")
             ->with(
                 $this->callback(
-                    fn (string $sql): bool =>
-                        str_contains($sql, "maximum_temperatures")
+                    fn (string $sql): bool => str_contains($sql, "maximum_temperatures")
                         && str_contains($sql, "minimum_temperatures")
                         && str_contains($sql, "precipitation"),
                 ),
@@ -92,7 +96,7 @@ class WeatherControllerTest extends TestCase
         $this->assertSame(200, $response->getStatus());
         $this->assertSame(
             $expectedData,
-            json_decode($response->getBody(), true),
+            $this->decodeResponse($response),
         );
     }
 
@@ -194,8 +198,7 @@ class WeatherControllerTest extends TestCase
             ->method("queryAssoc")
             ->with(
                 $this->callback(
-                    fn (string $sql): bool =>
-                        str_contains($sql, "AVG(")
+                    fn (string $sql): bool => str_contains($sql, "AVG(")
                         && str_contains($sql, "GROUP BY")
                         && str_contains($sql, "cities.region"),
                 ),
@@ -218,7 +221,7 @@ class WeatherControllerTest extends TestCase
         $this->assertSame(200, $response->getStatus());
         $this->assertSame(
             $expectedData,
-            json_decode($response->getBody(), true),
+            $this->decodeResponse($response),
         );
     }
 
@@ -254,5 +257,22 @@ class WeatherControllerTest extends TestCase
         $response = $this->controller->getRegionWeather($request);
 
         $this->assertSame(400, $response->getStatus());
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function decodeResponse(
+        HttpResponseInterface $response,
+    ): array {
+        $body = $response->getBody();
+
+        self::assertNotNull($body);
+
+        $decoded = json_decode($body, true);
+
+        self::assertIsArray($decoded);
+
+        return $decoded;
     }
 }

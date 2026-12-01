@@ -2,9 +2,9 @@
     "name": "ads/takehome-task",
     "type": "project",
     "scripts": {
-        "analyse": "phpstan analyse -c phpstan.neon",
-        "format": "php-cs-fixer fix",
-        "test": "phpunit"
+        "analyse": "@php vendor/bin/phpstan analyse -c phpstan.neon",
+        "format": "@php vendor/bin/php-cs-fixer fix",
+        "test": "@php vendor/bin/phpunit"
     },
     "autoload": {
         "psr-4": {

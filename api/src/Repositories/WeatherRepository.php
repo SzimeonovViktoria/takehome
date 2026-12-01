@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace ADS\TakeHome\Repositories;
@@ -14,13 +15,15 @@ class WeatherRepository
 
     /**
      * Lekéri az adatbázisban található városokat.
+     *
+     * @return list<array<string, bool|float|int|string|null>>
      */
     public function getCities(): array
     {
         return $this->db->queryAssoc(
             "SELECT id, name, region
-            FROM cities
-            ORDER BY name",
+        FROM cities
+        ORDER BY name",
         );
     }
 }
